@@ -705,7 +705,12 @@ table.data-table tr.tape-divider-row td {
 table.data-table tr.clickable-row { cursor: pointer; }
 table.data-table tr.clickable-row:hover { background: rgba(56, 189, 248, 0.1); }
 
+table.data-table th.num,
 .num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+table.tape-table td {
+  padding: 4.2px 7px;
+}
 
 /* Replay Screen — Poster density for 253x158 thumbnail readability */
 .timeline-strip {
@@ -831,10 +836,10 @@ table.data-table tr.clickable-row:hover { background: rgba(56, 189, 248, 0.1); }
 }
 
 .replay-api-snippet pre.code-block {
-  padding: 7px 9px;
-  font-size: 11px;
-  line-height: 1.35;
-  max-height: 112px;
+  padding: 6px 9px;
+  font-size: 10.5px;
+  line-height: 1.32;
+  max-height: 120px;
 }
 
 .verify-box {

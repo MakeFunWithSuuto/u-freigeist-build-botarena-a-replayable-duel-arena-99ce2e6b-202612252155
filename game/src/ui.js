@@ -175,7 +175,7 @@ function renderScoreChartSvg(duel, currentStepIndex) {
       <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" font-size="10.5" font-family="monospace" fill="#94a3b8">${maxScore}</text>
       <text x="${padL - 6}" y="${padT + plotH}" text-anchor="end" font-size="10.5" font-family="monospace" fill="#94a3b8">0</text>
       <text x="${padL}" y="${h - 5}" font-size="10.5" font-family="monospace" fill="#94a3b8">L1 #01</text>
-      <text x="${swapX}" y="${h - 5}" text-anchor="middle" font-size="10.5" font-family="monospace" font-weight="700" fill="#fbbf24">O30 / SWAP</text>
+      <text x="${swapX}" y="${h - 5}" text-anchor="middle" font-size="10.5" font-family="monospace" font-weight="700" fill="#fbbf24">L1 #30 / SWAP</text>
       <text x="${padL + plotW}" y="${h - 5}" text-anchor="end" font-size="10.5" font-family="monospace" fill="#94a3b8">L2 #30</text>
     </svg>
   `;
@@ -238,7 +238,7 @@ export function renderArenaScreen(state) {
     (b) => `<option value="${esc(b.id)}" ${b.id === selectedId ? 'selected' : ''}>${esc(b.name)}</option>`,
   ).join('');
 
-  const visibleStart = Math.max(0, Math.min(duel.steps.length - 15, arena.stepIndex - 7));
+  const visibleStart = Math.max(0, Math.min(duel.steps.length - 15, arena.stepIndex - 6));
   const visibleEnd = Math.min(duel.steps.length, visibleStart + 15);
   const remainingInDuel = duel.steps.length - 1 - arena.stepIndex;
   const logRows = duel.steps.slice(visibleStart, visibleEnd).map((s) => {
@@ -380,10 +380,10 @@ export function renderArenaScreen(state) {
       <div class="panel" style="display:flex;flex-direction:column;min-height:0">
         <div class="panel-head">
           <h2 class="panel-title">Live Order Tape (Step ${arena.stepIndex + 1}/60)</h2>
-          <span class="badge badge-win">✓ Deterministic</span>
+          <span class="mono" style="font-size:10.5px;color:var(--ink-soft)">A: <strong style="color:${seatAColor}">${esc(seatABot.name)}</strong> · B: <strong style="color:${seatBColor}">${esc(seatBBot.name)}</strong></span>
         </div>
         <div class="table-scroll" style="flex:1">
-          <table class="data-table">
+          <table class="data-table tape-table">
             <thead>
               <tr>
                 <th>Order</th>
@@ -398,7 +398,7 @@ export function renderArenaScreen(state) {
           </table>
         </div>
         <div class="mono" style="margin-top:6px;font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between">
-          <span>Seat Swap Active: Leg 2 resets 24u</span>
+          <span><span style="color:var(--gold)">■</span> gold pips = spent this order</span>
           <span>Click any row to step</span>
         </div>
       </div>
@@ -478,6 +478,11 @@ export function renderReplayScreen(state) {
   const leg2Step = isLeg1 ? peerStep : step;
   const jsonPreview = `{"schema":"botarena/duel-log/v1","seed":"${duel.seed}","hash":"${duel.hash}","scores":[${duel.totals.bot1Total},${duel.totals.bot2Total}]}`;
 
+  const l1b1 = duel.legs[0].ordersWonA;
+  const l1b2 = duel.legs[0].ordersWonB;
+  const l2b1 = duel.legs[1].ordersWonB;
+  const l2b2 = duel.legs[1].ordersWonA;
+
   return `
     <section class="det-banner det-banner-xl" aria-label="Replay determinism header">
       <div class="det-group">
@@ -511,21 +516,21 @@ export function renderReplayScreen(state) {
     <div class="panel">
       <div class="panel-head" style="margin-bottom:5px;padding-bottom:4px">
         <h2 class="panel-title">60-Order Deterministic Timeline (Colored by Winning Bot)</h2>
-        <span class="mono" style="font-size:12.5px;font-weight:800">
-          <span style="color:var(--seat-a)">■ ${esc(duel.bot1.name)} ${duel.totals.bot1Total}</span>
+        <span class="mono" style="font-size:12px;font-weight:800">
+          <span style="color:var(--seat-a)">■ ${esc(duel.bot1.name)}: ${duel.totals.bot1OrdersWon}w (${l1b1}+${l2b1})</span>
           &nbsp;·&nbsp;
-          <span style="color:var(--seat-b)">■ ${esc(duel.bot2.name)} ${duel.totals.bot2Total}</span>
+          <span style="color:var(--seat-b)">■ ${esc(duel.bot2.name)}: ${duel.totals.bot2OrdersWon}w (${l1b2}+${l2b2})</span>
           &nbsp;·&nbsp;
-          <span style="color:var(--muted)">■ Unassigned (${duel.totals.unassignedOrders})</span>
+          <span style="color:var(--muted)">■ Unassigned: ${duel.totals.unassignedOrders}</span>
         </span>
       </div>
       <div style="display:grid;gap:5px">
-        <div style="display:grid;grid-template-columns:52px 1fr;align-items:center;gap:6px">
-          <span class="mono" style="font-size:11.5px;font-weight:900;color:var(--ink-soft)">LEG 1</span>
+        <div style="display:grid;grid-template-columns:82px 1fr;align-items:center;gap:6px">
+          <span class="mono" style="font-size:11px;font-weight:900;color:var(--ink-soft)">LEG 1 <span style="color:var(--seat-a)">${l1b1}</span>-<span style="color:var(--seat-b)">${l1b2}</span></span>
           <div class="timeline-strip">${renderLegStrip(1)}</div>
         </div>
-        <div style="display:grid;grid-template-columns:52px 1fr;align-items:center;gap:6px">
-          <span class="mono" style="font-size:11.5px;font-weight:900;color:var(--gold)">LEG 2</span>
+        <div style="display:grid;grid-template-columns:82px 1fr;align-items:center;gap:6px">
+          <span class="mono" style="font-size:11px;font-weight:900;color:var(--gold)">LEG 2 <span style="color:var(--seat-a)">${l2b1}</span>-<span style="color:var(--seat-b)">${l2b2}</span></span>
           <div class="timeline-strip">${renderLegStrip(2)}</div>
         </div>
       </div>
@@ -570,7 +575,7 @@ export function renderReplayScreen(state) {
             <h2 class="panel-title">2-Leg Seat-Swap Audit</h2>
             <span class="badge badge-win">✓ Re-Run Matched</span>
           </div>
-          <table class="data-table">
+          <table class="data-table tape-table">
             <thead>
               <tr><th>Bot</th><th class="num">Leg 1</th><th class="num">Leg 2</th><th class="num">Total</th><th class="num">Won</th></tr>
             </thead>
@@ -603,8 +608,10 @@ export function renderReplayScreen(state) {
               <strong style="font-size:12px;color:var(--ink)">Developer Bot Interface (ES Module)</strong>
               <span class="badge badge-a">bot-interface.js · Custom Registry</span>
             </div>
-            <pre class="code-block">export function decide(state, rng) {
-  // { orderSize, priceCeiling, orderCost, remainingCapacity, seat, leg }
+            <pre class="code-block">// decide(state, rng) =&gt; integer | null; rng() in [0,1)
+// state: { orderSize, priceCeiling, orderCost, remainingCapacity,
+//   orderNumber, totalOrders, seat, leg, history:[{winnerSeat,winningBid}] }
+export function decide(state, rng) {
   if (state.remainingCapacity &lt; state.orderSize) return null;
   return Math.min(state.priceCeiling, state.orderCost + 2);
 }</pre>
@@ -766,8 +773,9 @@ export function renderCompareScreen(state) {
 
   const signDelta = res.deltaScore >= 0 ? `+${res.deltaScore}` : `${res.deltaScore}`;
   const sharedMaxScore = Math.max(1, ...res.byOpponent.flatMap((o) => [o.scoreX, o.scoreY]));
+  const fmtSigned = (v) => (v >= 0 ? `+${v}` : `${v}`);
   const oppCards = res.byOpponent.map((o) => {
-    const dSign = o.deltaScore >= 0 ? `+${o.deltaScore}` : `${o.deltaScore}`;
+    const dSign = fmtSigned(o.deltaScore);
     return `
       <div class="opp-card">
         <div style="display:flex;justify-content:space-between;align-items:baseline">
@@ -786,8 +794,9 @@ export function renderCompareScreen(state) {
             <span class="num">${o.scoreY}</span>
           </div>
         </div>
-        <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:6px">
-          Record: X ${o.winsX}-${o.drawsX}-${o.lossesX} → Y ${o.winsY}-${o.drawsY}-${o.lossesY} (scale: 0–${sharedMaxScore})
+        <div class="mono" style="font-size:11px;color:var(--ink-soft);margin-top:6px;display:flex;justify-content:space-between">
+          <span>W-D-L: ${o.winsX}-${o.drawsX}-${o.lossesX} → <strong>${o.winsY}-${o.drawsY}-${o.lossesY}</strong></span>
+          <span>Net: ${fmtSigned(o.marginX)} → <strong style="color:${o.marginY >= 0 ? 'var(--win)' : 'var(--loss)'}">${fmtSigned(o.marginY)}</strong></span>
         </div>
       </div>
     `;
@@ -844,9 +853,9 @@ export function renderCompareScreen(state) {
         <span class="kpi-sub">3 opponents · ${res.seeds.length} identical seeds</span>
       </div>
       <div class="kpi-tile ${res.deltaScore >= 0 ? 'kpi-green' : ''}">
-        <span class="kpi-k">NET SCORE DELTA</span>
+        <span class="kpi-k">TOTAL SCORE DELTA</span>
         <span class="kpi-v">${signDelta} pts</span>
-        <span class="kpi-sub">${res.totalScoreX} → ${res.totalScoreY} total pts</span>
+        <span class="kpi-sub">${res.totalScoreX} → ${res.totalScoreY} own total pts</span>
       </div>
       <div class="kpi-tile">
         <span class="kpi-k">DUEL RECORD</span>

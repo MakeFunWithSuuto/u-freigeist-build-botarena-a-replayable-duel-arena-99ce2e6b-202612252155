@@ -27,6 +27,8 @@ export function compareBotVersions(botX, botY, opponents, seeds = DEFAULT_COMPAR
   for (const opponent of oppList) {
     let oppScoreX = 0;
     let oppScoreY = 0;
+    let rivalScoreX = 0;
+    let rivalScoreY = 0;
     let oppWinsX = 0;
     let oppWinsY = 0;
     let oppDrawsX = 0;
@@ -39,6 +41,8 @@ export function compareBotVersions(botX, botY, opponents, seeds = DEFAULT_COMPAR
 
       oppScoreX += duelX.totals.bot1Total;
       oppScoreY += duelY.totals.bot1Total;
+      rivalScoreX += duelX.totals.bot2Total;
+      rivalScoreY += duelY.totals.bot2Total;
       totalScoreX += duelX.totals.bot1Total;
       totalScoreY += duelY.totals.bot1Total;
 
@@ -59,6 +63,10 @@ export function compareBotVersions(botX, botY, opponents, seeds = DEFAULT_COMPAR
       opponent,
       scoreX: oppScoreX,
       scoreY: oppScoreY,
+      rivalScoreX,
+      rivalScoreY,
+      marginX: oppScoreX - rivalScoreX,
+      marginY: oppScoreY - rivalScoreY,
       deltaScore: oppScoreY - oppScoreX,
       winsX: oppWinsX,
       drawsX: oppDrawsX,
