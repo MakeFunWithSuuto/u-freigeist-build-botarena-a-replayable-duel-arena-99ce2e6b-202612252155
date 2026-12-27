@@ -235,13 +235,15 @@ export function renderArenaScreen(state) {
   const seatBSpentNow = step.winnerSeat === 'B' ? step.orderSize : 0;
 
   const botOptions = (selectedId) => bots.map(
-    (b) => `<option value="${esc(b.id)}" ${b.id === selectedId ? 'selected' : ''}>${esc(b.name)} (${esc(b.tag)})</option>`,
+    (b) => `<option value="${esc(b.id)}" ${b.id === selectedId ? 'selected' : ''}>${esc(b.name)}</option>`,
   ).join('');
 
   const visibleStart = Math.max(0, Math.min(duel.steps.length - 15, arena.stepIndex - 7));
   const visibleEnd = Math.min(duel.steps.length, visibleStart + 15);
+  const remainingInDuel = duel.steps.length - 1 - arena.stepIndex;
   const logRows = duel.steps.slice(visibleStart, visibleEnd).map((s) => {
     const isCur = s.stepIndex === arena.stepIndex;
+    const isFuture = s.stepIndex > arena.stepIndex;
     const winnerIsBot1 = s.winnerBotId === duel.bot1.id;
     const winBadgeCls = winnerIsBot1 ? 'badge-a' : 'badge-b';
     let winTag = '<span class="badge badge-neutral">NONE</span>';
@@ -249,8 +251,8 @@ export function renderArenaScreen(state) {
     else if (s.reasonCode === 'TIE_SEAT_PRIORITY') winTag = `<span class="badge ${winBadgeCls}" style="border-color:var(--gold)">TIE A +${s.profit}</span>`;
     else if (s.winnerSeat === 'A') winTag = `<span class="badge ${winBadgeCls}">A +${s.profit}</span>`;
     else if (s.winnerSeat === 'B') winTag = `<span class="badge ${winBadgeCls}">B +${s.profit}</span>`;
-    return `
-      <tr class="clickable-row ${isCur ? 'active-row' : ''}" data-action="arena-jump" data-step="${s.stepIndex}">
+    const rowHtml = `
+      <tr class="clickable-row ${isCur ? 'active-row' : ''} ${isFuture ? 'future-row' : ''}" data-action="arena-jump" data-step="${s.stepIndex}">
         <td class="mono">L${s.leg}#${String(s.orderNumber).padStart(2, '0')}</td>
         <td class="mono">${s.orderSize}u / ${s.priceCeiling}</td>
         <td>${formatBidCell(s.bidA, s.bidAValid, s.bidAReason)}</td>
@@ -259,6 +261,10 @@ export function renderArenaScreen(state) {
         <td class="num">${s.capAAfter}/${s.capBAfter}</td>
       </tr>
     `;
+    if (isCur && remainingInDuel > 0) {
+      return `${rowHtml}<tr class="tape-divider-row"><td colspan="6">▼ UPCOMING (${remainingInDuel} LEFT · DASHED PREVIEW) ▼</td></tr>`;
+    }
+    return rowHtml;
   }).join('');
 
   return `
@@ -280,24 +286,24 @@ export function renderArenaScreen(state) {
     <section class="controls-bar">
       <div class="control-group">
         <label class="field">Bot 1
-          <select id="arena-bot1">${botOptions(arena.bot1Id)}</select>
+          <select id="arena-bot1" class="arena-select">${botOptions(arena.bot1Id)}</select>
         </label>
         <label class="field">Bot 2
-          <select id="arena-bot2">${botOptions(arena.bot2Id)}</select>
+          <select id="arena-bot2" class="arena-select">${botOptions(arena.bot2Id)}</select>
         </label>
         <label class="field">Seed
-          <input id="arena-seed" type="text" value="${esc(arena.seed)}" size="11">
+          <input id="arena-seed" type="text" value="${esc(arena.seed)}" size="10">
         </label>
         <button class="btn btn-primary" data-action="arena-run" type="button">Run Duel</button>
       </div>
 
       <div class="control-group">
-        <button class="btn" data-action="arena-reset" type="button">|◀ Start</button>
-        <button class="btn" data-action="arena-prev" type="button">◀ Back</button>
-        <button class="btn btn-accent" data-action="arena-play" type="button">${arena.playing ? '|| Pause' : '▶ Play'}</button>
-        <button class="btn" data-action="arena-next" type="button">Next ▶</button>
-        <button class="btn" data-action="arena-leg2" type="button">Leg 2 Swap</button>
-        <button class="btn" data-action="open-in-replay" type="button">Open Replay</button>
+        <button class="btn btn-sm" data-action="arena-reset" type="button" title="Jump to start">|◀ Start</button>
+        <button class="btn btn-sm" data-action="arena-prev" type="button">◀ Back</button>
+        <button class="btn btn-sm btn-accent" data-action="arena-play" type="button">${arena.playing ? '|| Pause' : '▶ Play'}</button>
+        <button class="btn btn-sm" data-action="arena-next" type="button">Next ▶</button>
+        <button class="btn btn-sm" data-action="arena-leg2" type="button">Leg 2</button>
+        <button class="btn btn-sm" data-action="open-in-replay" type="button">Replay</button>
       </div>
     </section>
 
@@ -533,19 +539,25 @@ export function renderReplayScreen(state) {
         </div>
         ${renderOrderScale(step, seatASlot, seatBSlot)}
         <div class="anatomy-cards">
-          <div class="bot-bay ${seatASlot} ${step.winnerSeat === 'A' ? 'winner-glow' : ''}">
+          <div class="bot-bay ${seatASlot} ${step.winnerSeat === 'A' ? 'winner-glow' : 'muted-loser'}">
             <div class="bot-bay-top">
               <strong style="font-size:15px">${esc(seatAName)}</strong>
-              <span class="badge badge-gold">★ Seat A · Bid ${step.bidA ?? 'PASS'}</span>
+              ${step.winnerSeat === 'A'
+                ? `<span class="badge badge-win">★ WINNER +${step.profit}</span>`
+                : `<span class="badge badge-neutral">${step.reasonCode === 'TIE_SEAT_PRIORITY' ? 'TIED · LOST PRIORITY' : 'NO AWARD'}</span>`}
             </div>
+            <div class="mono" style="font-size:11px;color:var(--gold)">★ Seat A (Tie Priority) · Bid ${step.bidA ?? 'PASS'}</div>
             ${renderChecks(step.bidA, step.bidAValid, step.bidAReason, step.capABefore)}
             <div class="mono" style="font-size:11.5px;color:var(--ink-soft)">Cap: ${step.capABefore} → <strong>${step.capAAfter}u</strong> · Leg ${step.leg}: <strong>${step.scoreAAfter}</strong></div>
           </div>
-          <div class="bot-bay ${seatBSlot} ${step.winnerSeat === 'B' ? 'winner-glow' : ''}">
+          <div class="bot-bay ${seatBSlot} ${step.winnerSeat === 'B' ? 'winner-glow' : 'muted-loser'}">
             <div class="bot-bay-top">
               <strong style="font-size:15px">${esc(seatBName)}</strong>
-              <span class="badge badge-neutral">Seat B · Bid ${step.bidB ?? 'PASS'}</span>
+              ${step.winnerSeat === 'B'
+                ? `<span class="badge badge-win">★ WINNER +${step.profit}</span>`
+                : `<span class="badge badge-neutral">${step.reasonCode === 'TIE_SEAT_PRIORITY' ? 'TIED · SEAT A PRIORITY' : 'NO AWARD'}</span>`}
             </div>
+            <div class="mono" style="font-size:11px;color:var(--muted)">Seat B · Bid ${step.bidB ?? 'PASS'}</div>
             ${renderChecks(step.bidB, step.bidBValid, step.bidBReason, step.capBBefore)}
             <div class="mono" style="font-size:11.5px;color:var(--ink-soft)">Cap: ${step.capBBefore} → <strong>${step.capBAfter}u</strong> · Leg ${step.leg}: <strong>${step.scoreBAfter}</strong></div>
           </div>
@@ -606,9 +618,9 @@ export function renderReplayScreen(state) {
       </div>
     </div>
 
-    <section class="dev-dock" aria-label="Developer Bot API and JSON Log Export Import">
+    <section class="dev-dock" aria-label="Developer Custom Registry and JSON Log Export Import">
       <div style="min-width:0;overflow:hidden">
-        <div class="dev-dock-sig">BOT API: <span style="color:var(--seat-a)">decide(state, rng)</span> → <span style="color:var(--win)">integer | null</span></div>
+        <div class="dev-dock-sig" style="font-size:17px">DEV WORKBENCH: <span style="color:var(--seat-a)">${bots.length} Bots + Safe Registry (No eval)</span> · <span style="color:var(--win)">duel-log/v1 ✓</span></div>
         <div class="dev-dock-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><strong style="color:var(--win)">JSON LOG:</strong> ${esc(jsonPreview)}</div>
       </div>
       <div class="control-group" style="flex-shrink:0">
@@ -695,7 +707,7 @@ export function renderLeaderboardScreen(state) {
       <div class="panel">
         <div class="panel-head">
           <h2 class="panel-title">Standings — ${leaderboard.botCount} Deterministic Bots</h2>
-          <span class="badge badge-win">Real Engine Results</span>
+          <span class="mono" style="font-size:11px;color:var(--ink-soft)">Order: Pts → Avg Score → Wins</span>
         </div>
         <table class="data-table standings-table">
           <thead>
@@ -753,8 +765,8 @@ export function renderCompareScreen(state) {
   ).join('');
 
   const signDelta = res.deltaScore >= 0 ? `+${res.deltaScore}` : `${res.deltaScore}`;
+  const sharedMaxScore = Math.max(1, ...res.byOpponent.flatMap((o) => [o.scoreX, o.scoreY]));
   const oppCards = res.byOpponent.map((o) => {
-    const maxS = Math.max(1, o.scoreX, o.scoreY);
     const dSign = o.deltaScore >= 0 ? `+${o.deltaScore}` : `${o.deltaScore}`;
     return `
       <div class="opp-card">
@@ -765,17 +777,17 @@ export function renderCompareScreen(state) {
         <div class="bar-pair">
           <div class="bar-row">
             <span style="color:var(--seat-a)">${esc(res.botX.name)}</span>
-            <div class="bar-track"><div class="bar-x" style="width:${(o.scoreX / maxS) * 100}%"></div></div>
+            <div class="bar-track"><div class="bar-x" style="width:${((o.scoreX / sharedMaxScore) * 100).toFixed(1)}%"></div></div>
             <span class="num">${o.scoreX}</span>
           </div>
           <div class="bar-row">
             <span style="color:var(--win)">${esc(res.botY.name)}</span>
-            <div class="bar-track"><div class="bar-y" style="width:${(o.scoreY / maxS) * 100}%"></div></div>
+            <div class="bar-track"><div class="bar-y" style="width:${((o.scoreY / sharedMaxScore) * 100).toFixed(1)}%"></div></div>
             <span class="num">${o.scoreY}</span>
           </div>
         </div>
         <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:6px">
-          Record: X ${o.winsX}-${o.drawsX}-${o.lossesX} → Y ${o.winsY}-${o.drawsY}-${o.lossesY}
+          Record: X ${o.winsX}-${o.drawsX}-${o.lossesX} → Y ${o.winsY}-${o.drawsY}-${o.lossesY} (scale: 0–${sharedMaxScore})
         </div>
       </div>
     `;
@@ -887,8 +899,8 @@ export function renderCompareScreen(state) {
         </table>
       </div>
       <div class="table-footer-note">
-        <span>Showing top ${displayedRows.length} swings of ${filtered.length} matching (${res.changedOrders.length} changed / ${res.totalOrdersCompared} total orders across 3 opponents × ${res.seeds.length} seeds)</span>
-        <span style="color:var(--seat-a)">Use filter buttons above or click any row to inspect in Replay</span>
+        <span>Showing top ${displayedRows.length} swings of ${filtered.length} matching (${res.changedOrders.length} / ${res.totalOrdersCompared} orders · 3 opponents × ${res.seeds.length} seeds)</span>
+        <span style="color:var(--seat-a)">Opp Bid (X→Y) shifts when earlier wins alter rival capacity</span>
       </div>
     </div>
   `;

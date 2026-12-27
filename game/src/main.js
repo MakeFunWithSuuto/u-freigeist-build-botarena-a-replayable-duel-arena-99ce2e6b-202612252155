@@ -31,7 +31,7 @@ function createInitialState() {
   const replayCheck = verifyDeterministicReplay(bot1, bot2, 'ARENA-2026', initialDuel.hash);
   const compareBotX = findBot('taktik');
   const compareBotY = findBot('taktik-v2');
-  const opponents = [findBot('sprint'), findBot('marge'), findBot('zufall-fix')];
+  const opponents = [findBot('kestrel'), findBot('marge'), findBot('zufall-fix')];
 
   return {
     screen: 'arena',
@@ -113,8 +113,15 @@ export function initBotArena() {
   const recomputeCompare = () => {
     const botX = getBot(state.compare.botXId);
     const botY = getBot(state.compare.botYId);
-    const opponents = state.bots.filter((b) => b.id !== botX.id && b.id !== botY.id).slice(0, 3);
-    state.compare.result = compareBotVersions(botX, botY, opponents, COMPARE_SEEDS);
+    const preferredOrder = ['kestrel', 'marge', 'zufall-fix', 'sprint', 'taktik', 'taktik-v2'];
+    const pool = state.bots
+      .filter((b) => b.id !== botX.id && b.id !== botY.id)
+      .sort((a, b) => {
+        const ia = preferredOrder.indexOf(a.id);
+        const ib = preferredOrder.indexOf(b.id);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+    state.compare.result = compareBotVersions(botX, botY, pool.slice(0, 3), COMPARE_SEEDS);
   };
 
   const loadReplayDuel = (b1Id, b2Id, seed, stepIdx = 0) => {

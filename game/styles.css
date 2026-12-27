@@ -247,40 +247,46 @@ html, body {
 /* Controls & forms */
 .controls-bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 6px 10px;
+  padding: 5px 10px;
 }
 
 .control-group {
   display: flex;
   align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
+  gap: 6px;
+  flex-wrap: nowrap;
 }
 
 label.field {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 select, input[type="text"], input[type="number"], textarea {
   font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 4px 8px;
+  font-size: 11.5px;
+  padding: 4px 7px;
   border: 1px solid var(--border-strong);
   border-radius: 4px;
   background: var(--surface-inset);
   color: var(--ink);
+}
+
+.arena-select {
+  min-width: 112px;
+  max-width: 140px;
 }
 
 .btn {
@@ -396,7 +402,13 @@ select, input[type="text"], input[type="number"], textarea {
 .bot-bay.winner-glow {
   border-color: var(--win);
   box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.35);
-  background: linear-gradient(180deg, rgba(52, 211, 153, 0.09) 0%, #0e1520 75%);
+  background: linear-gradient(180deg, rgba(52, 211, 153, 0.1) 0%, #0e1520 75%);
+}
+
+.bot-bay.muted-loser {
+  border-color: #233044;
+  background: #0c121b;
+  opacity: 0.78;
 }
 
 .bot-bay-top {
@@ -600,7 +612,7 @@ select, input[type="text"], input[type="number"], textarea {
 /* Cumulative chart */
 .chart-svg {
   width: 100%;
-  height: 112px;
+  height: 142px;
   display: block;
 }
 
@@ -667,6 +679,27 @@ table.data-table tr.active-row {
   background: rgba(251, 191, 36, 0.18);
   outline: 1.5px solid var(--gold);
   font-weight: 800;
+}
+
+table.data-table tr.future-row {
+  opacity: 0.42;
+}
+
+table.data-table tr.future-row:hover {
+  opacity: 0.85;
+}
+
+table.data-table tr.tape-divider-row td {
+  background: #111b2a;
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
+  padding: 3px 6px;
+  letter-spacing: 0.05em;
+  border-top: 1px dashed var(--border-strong);
+  border-bottom: 1px dashed var(--border-strong);
 }
 
 table.data-table tr.clickable-row { cursor: pointer; }
