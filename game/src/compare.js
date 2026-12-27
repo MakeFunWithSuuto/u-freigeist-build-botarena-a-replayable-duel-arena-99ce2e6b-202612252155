@@ -72,6 +72,10 @@ export function compareBotVersions(botX, botY, opponents, seeds = DEFAULT_COMPAR
 
   changedOrders.sort((a, b) => Math.abs(b.deltaProfit) - Math.abs(a.deltaProfit) || a.seed.localeCompare(b.seed) || a.stepIndex - b.stepIndex);
 
+  const gainCount = changedOrders.filter((r) => r.deltaProfit > 0).length;
+  const regressionCount = changedOrders.filter((r) => r.deltaProfit < 0).length;
+  const neutralCount = changedOrders.filter((r) => r.deltaProfit === 0).length;
+
   return {
     botX,
     botY,
@@ -86,6 +90,9 @@ export function compareBotVersions(botX, botY, opponents, seeds = DEFAULT_COMPAR
     recordY: { wins: winsY, draws: drawsY, losses: lossesY },
     byOpponent,
     changedOrders,
+    gainCount,
+    regressionCount,
+    neutralCount,
   };
 }
 
@@ -104,6 +111,13 @@ export function extractChangedOrders(duelX, duelY, botX, botY, opponent) {
       || (sx.winnerSeat !== sy.winnerSeat)
     );
     if (!outcomeChanged) continue;
+
+    const deltaProfit = yProfit - xProfit;
+    let swingLabel = 'OPP-ONLY SHIFT';
+    if (!xWon && yWon) swingLabel = 'GAINED ORDER';
+    else if (xWon && !yWon) swingLabel = 'LOST ORDER';
+    else if (deltaProfit > 0) swingLabel = 'HIGHER MARGIN';
+    else if (deltaProfit < 0) swingLabel = 'LOWER MARGIN';
 
     rows.push({
       seed: duelX.seed,
@@ -127,8 +141,12 @@ export function extractChangedOrders(duelX, duelY, botX, botY, opponent) {
       profitY: yProfit,
       oppBidX: sx.bot2Bid,
       oppBidY: sy.bot2Bid,
-      deltaProfit: yProfit - xProfit,
-      swingLabel: !xWon && yWon ? 'GAINED ORDER' : xWon && !yWon ? 'LOST ORDER' : yProfit > xProfit ? 'HIGHER MARGIN' : 'LOWER MARGIN',
+      oppReasonX: sx.bot2BidReason,
+      oppReasonY: sy.bot2BidReason,
+      winnerSeatX: sx.winnerSeat,
+      winnerSeatY: sy.winnerSeat,
+      deltaProfit,
+      swingLabel,
     });
   }
   return rows;

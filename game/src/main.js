@@ -1,10 +1,11 @@
 // BotArena application controller: state wiring, playback timer, URL shot routing, and JSON I/O.
 
-import { runDuel, exportDuelLogJson, importDuelLogJson } from './engine.js';
+import { runDuel, verifyDeterministicReplay } from './engine.js';
+import { exportDuelLogJson, importDuelLogJson } from './duel-log-json.js';
 import { createParametricBot, registerCustomBot } from './bot-interface.js';
 import { BUILTIN_BOTS } from './bots.js';
 import { runRoundRobinLeaderboard, DEFAULT_LEAGUE_SEEDS } from './leaderboard.js';
-import { compareBotVersions, DEFAULT_COMPARE_SEEDS } from './compare.js';
+import { compareBotVersions } from './compare.js';
 import {
   renderArenaScreen,
   renderReplayScreen,
@@ -24,33 +25,37 @@ const COMPARE_SEEDS = ['CMP-401', 'LEAGUE-202', 'LEAGUE-303'];
 function createInitialState() {
   const bots = [...BUILTIN_BOTS];
   const findBot = (id) => bots.find((b) => b.id === id) || bots[0];
-  const initialDuel = runDuel(findBot('taktik-v2'), findBot('marge'), 'ARENA-2026');
-  const compareBotsX = findBot('taktik');
-  const compareBotsY = findBot('taktik-v2');
+  const bot1 = findBot('taktik-v2');
+  const bot2 = findBot('kestrel');
+  const initialDuel = runDuel(bot1, bot2, 'ARENA-2026');
+  const replayCheck = verifyDeterministicReplay(bot1, bot2, 'ARENA-2026', initialDuel.hash);
+  const compareBotX = findBot('taktik');
+  const compareBotY = findBot('taktik-v2');
   const opponents = [findBot('sprint'), findBot('marge'), findBot('zufall-fix')];
 
   return {
     screen: 'arena',
     bots,
     arena: {
-      bot1Id: 'taktik-v2',
-      bot2Id: 'marge',
+      bot1Id: bot1.id,
+      bot2Id: bot2.id,
       seed: 'ARENA-2026',
       duel: initialDuel,
-      stepIndex: 12,
+      stepIndex: 51,
       playing: false,
     },
     replay: {
       duel: initialDuel,
-      stepIndex: 23,
+      stepIndex: 54,
+      verified: replayCheck.verified,
     },
     leagueSeedPreset: 'standard',
     leaderboard: runRoundRobinLeaderboard(bots, LEAGUE_PRESETS.standard),
     compare: {
-      botXId: compareBotsX.id,
-      botYId: compareBotsY.id,
+      botXId: compareBotX.id,
+      botYId: compareBotY.id,
       filter: 'all',
-      result: compareBotVersions(compareBotsX, compareBotsY, opponents, COMPARE_SEEDS),
+      result: compareBotVersions(compareBotX, compareBotY, opponents, COMPARE_SEEDS),
     },
     developer: {
       draft: {
@@ -112,6 +117,16 @@ export function initBotArena() {
     state.compare.result = compareBotVersions(botX, botY, opponents, COMPARE_SEEDS);
   };
 
+  const loadReplayDuel = (b1Id, b2Id, seed, stepIdx = 0) => {
+    const b1 = getBot(b1Id);
+    const b2 = getBot(b2Id);
+    const duel = runDuel(b1, b2, seed);
+    const check = verifyDeterministicReplay(b1, b2, seed, duel.hash);
+    state.replay.duel = duel;
+    state.replay.stepIndex = stepIdx;
+    state.replay.verified = check.verified;
+  };
+
   const triggerDownload = (filename, content) => {
     const blob = new Blob([content], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -127,6 +142,21 @@ export function initBotArena() {
   for (const tab of tabs) {
     tab.addEventListener('click', () => navigateScreen(tab.dataset.screen));
   }
+
+  root.addEventListener('input', (event) => {
+    const id = event.target?.id;
+    if (!id || !id.startsWith('dev-')) return;
+    if (id === 'dev-bot-name') state.developer.draft.name = event.target.value;
+    else if (id === 'dev-min-margin') state.developer.draft.minMarginPerUnit = Number(event.target.value) || 2.0;
+    else if (id === 'dev-base-share') state.developer.draft.baseCeilingFraction = Number(event.target.value) || 0.65;
+    else if (id === 'dev-endgame') state.developer.draft.endgameOrders = Number(event.target.value) || 6;
+    const preview = document.getElementById('dev-live-code');
+    if (preview) {
+      import('./bot-interface.js').then(({ generateBotCodePreview }) => {
+        preview.textContent = generateBotCodePreview(state.developer.draft);
+      });
+    }
+  });
 
   root.addEventListener('click', (event) => {
     const target = event.target.closest('[data-action]');
@@ -183,15 +213,13 @@ export function initBotArena() {
         }, 420);
       }
     } else if (action === 'open-in-replay') {
-      state.replay.duel = state.arena.duel;
-      state.replay.stepIndex = state.arena.stepIndex;
+      loadReplayDuel(state.arena.duel.bot1.id, state.arena.duel.bot2.id, state.arena.duel.seed, state.arena.stepIndex);
       navigateScreen('replay');
     } else if (action === 'replay-load') {
       const b1 = document.getElementById('replay-bot1').value;
       const b2 = document.getElementById('replay-bot2').value;
       const seed = document.getElementById('replay-seed').value.trim() || 'ARENA-2026';
-      state.replay.duel = runDuel(getBot(b1), getBot(b2), seed);
-      state.replay.stepIndex = 0;
+      loadReplayDuel(b1, b2, seed, 0);
       render();
     } else if (action === 'replay-prev') {
       state.replay.stepIndex = Math.max(0, state.replay.stepIndex - 1);
@@ -228,11 +256,7 @@ export function initBotArena() {
       recomputeLeaderboard();
       render();
     } else if (action === 'open-matrix-replay') {
-      const b1 = target.dataset.bot1;
-      const b2 = target.dataset.bot2;
-      const seed = target.dataset.seed;
-      state.replay.duel = runDuel(getBot(b1), getBot(b2), seed);
-      state.replay.stepIndex = 0;
+      loadReplayDuel(target.dataset.bot1, target.dataset.bot2, target.dataset.seed, 0);
       navigateScreen('replay');
     } else if (action === 'compare-run') {
       state.compare.botXId = document.getElementById('cmp-bot-x').value;
@@ -243,12 +267,7 @@ export function initBotArena() {
       state.compare.filter = target.dataset.filter;
       render();
     } else if (action === 'open-compare-replay') {
-      const b1 = target.dataset.bot1;
-      const b2 = target.dataset.bot2;
-      const seed = target.dataset.seed;
-      const stepIdx = Number(target.dataset.step) || 0;
-      state.replay.duel = runDuel(getBot(b1), getBot(b2), seed);
-      state.replay.stepIndex = stepIdx;
+      loadReplayDuel(target.dataset.bot1, target.dataset.bot2, target.dataset.seed, Number(target.dataset.step) || 0);
       navigateScreen('replay');
     } else if (action === 'dev-register-bot') {
       const name = (document.getElementById('dev-bot-name').value || 'Custom Bot').trim();
@@ -264,7 +283,7 @@ export function initBotArena() {
         state.bots = res.bots;
         recomputeLeaderboard();
         recomputeCompare();
-        state.developer.notice = `Registered deterministic bot "${name}" (${id}). Now available in Arena, Leaderboard, and Compare.`;
+        state.developer.notice = `Registered deterministic bot "${name}" (${id}). Added to Arena, Leaderboard (${state.leaderboard.totalDuels} duels), and Compare.`;
         state.developer.noticeOk = true;
       } else {
         state.developer.notice = `Validation failed: ${res.issues.join(' ')}`;
@@ -290,6 +309,7 @@ export function initBotArena() {
       if (res.ok) {
         state.replay.duel = res.duelLog;
         state.replay.stepIndex = 0;
+        state.replay.verified = res.hashVerified;
         state.developer.notice = `Verified JSON log (${res.duelLog.seed} · Hash ${res.duelLog.hash}). Opening Replay.`;
         state.developer.noticeOk = true;
         navigateScreen('replay');
@@ -311,8 +331,11 @@ export function applyShotParams(state, getBot, recomputeLeaderboard, recomputeCo
   const seed = params.get('seed');
   if (seed) {
     state.arena.seed = seed;
-    state.arena.duel = runDuel(getBot(state.arena.bot1Id), getBot(state.arena.bot2Id), seed);
+    const b1 = getBot(state.arena.bot1Id);
+    const b2 = getBot(state.arena.bot2Id);
+    state.arena.duel = runDuel(b1, b2, seed);
     state.replay.duel = state.arena.duel;
+    state.replay.verified = verifyDeterministicReplay(b1, b2, seed, state.replay.duel.hash).verified;
   }
   const stepParam = params.get('step');
   if (stepParam !== null && Number.isInteger(Number(stepParam))) {
@@ -325,8 +348,8 @@ export function applyShotParams(state, getBot, recomputeLeaderboard, recomputeCo
   } else if (shot === 'replay') {
     state.screen = 'replay';
     if (stepParam === null) {
-      const tieIdx = state.replay.duel.steps.findIndex((s) => s.reasonCode === 'TIE_SEAT_PRIORITY');
-      state.replay.stepIndex = tieIdx >= 0 ? tieIdx : 23;
+      const tieIdx = state.replay.duel.steps.findIndex((s) => s.leg === 2 && s.reasonCode === 'TIE_SEAT_PRIORITY');
+      state.replay.stepIndex = tieIdx >= 0 ? tieIdx : 54;
     }
   } else if (shot === 'leaderboard') {
     state.screen = 'leaderboard';

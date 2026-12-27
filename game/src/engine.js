@@ -394,32 +394,12 @@ export function runDuel(bot1, bot2, seedInput) {
   };
 }
 
-export function exportDuelLogJson(duelLog) {
-  return JSON.stringify(duelLog, null, 2);
-}
-
-export function importDuelLogJson(jsonText) {
-  let parsed;
-  try {
-    parsed = JSON.parse(jsonText);
-  } catch (err) {
-    return { ok: false, error: `Invalid JSON: ${err.message}` };
-  }
-  if (!parsed || parsed.schema !== 'botarena/duel-log/v1') {
-    return { ok: false, error: 'Missing or unsupported schema (expected botarena/duel-log/v1).' };
-  }
-  if (!Array.isArray(parsed.orders) || parsed.orders.length !== DUEL_RULES.ordersPerLeg) {
-    return { ok: false, error: `Expected exactly ${DUEL_RULES.ordersPerLeg} orders in duel log.` };
-  }
-  if (!Array.isArray(parsed.steps) || parsed.steps.length !== DUEL_RULES.ordersPerLeg * 2) {
-    return { ok: false, error: `Expected ${DUEL_RULES.ordersPerLeg * 2} steps across two swapped legs.` };
-  }
-  const expectedHash = computeDuelLogHash(parsed);
-  if (parsed.hash && parsed.hash !== expectedHash) {
-    return {
-      ok: false,
-      error: `Integrity hash mismatch: file says ${parsed.hash}, recomputed ${expectedHash}.`,
-    };
-  }
-  return { ok: true, duelLog: { ...parsed, hash: expectedHash }, hashVerified: true };
+export function verifyDeterministicReplay(bot1, bot2, seedInput, expectedHash) {
+  const rerun = runDuel(bot1, bot2, seedInput);
+  return {
+    verified: rerun.hash === expectedHash,
+    recomputedHash: rerun.hash,
+    expectedHash,
+    seed: rerun.seed,
+  };
 }

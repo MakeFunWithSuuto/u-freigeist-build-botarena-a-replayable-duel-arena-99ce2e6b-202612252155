@@ -1,6 +1,6 @@
 [
-  { "name": "1-arena.png", "query": "?shot=arena&seed=ARENA-2026&step=12" },
-  { "name": "2-replay.png", "query": "?shot=replay&seed=ARENA-2026" },
+  { "name": "1-arena.png", "query": "?shot=arena&seed=ARENA-2026&step=51" },
+  { "name": "2-replay.png", "query": "?shot=replay&seed=ARENA-2026&step=54" },
   { "name": "3-leaderboard.png", "query": "?shot=leaderboard" },
   { "name": "4-compare.png", "query": "?shot=compare" }
 ]

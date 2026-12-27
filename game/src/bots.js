@@ -55,6 +55,40 @@ export function zufallFixBot(state, rng) {
   return minBid + Math.floor(rng() * span);
 }
 
+export function kestrelBot(state) {
+  if (state.remainingCapacity < state.orderSize) return null;
+  const minBid = state.orderCost + 1;
+  if (minBid > state.priceCeiling) return null;
+
+  const ordersLeft = state.totalOrders - state.orderIndex;
+  const maxProfit = state.priceCeiling - state.orderCost;
+  const yieldPerUnit = maxProfit / state.orderSize;
+
+  // Endgame Sniper: estimate rival capacity from public leg history, protect capacity for
+  // high-yield small parcels (1-2u), and harvest full ceiling once rival runs dry.
+  const oppSeat = state.seat === 'A' ? 'B' : 'A';
+  let oppSpent = 0;
+  for (const h of state.history) {
+    if (h.winnerSeat === oppSeat) oppSpent += h.orderSize;
+  }
+  const oppCapEst = DUEL_RULES.startCapacity - oppSpent;
+
+  if (oppCapEst < state.orderSize) {
+    if (yieldPerUnit < 2.5 && ordersLeft > state.remainingCapacity) return null;
+    return state.priceCeiling;
+  }
+
+  // Strongly prefer compact parcels early; relax in final 7 orders.
+  const sizePenalty = state.orderSize >= 4 ? 1.4 : state.orderSize === 3 ? 0.5 : 0;
+  const floor = ordersLeft <= 7 ? 1.2 : 3.2 + sizePenalty;
+  if (yieldPerUnit < floor && ordersLeft > 4) return null;
+
+  const share = ordersLeft <= 7 ? 0.54 : state.orderSize <= 2 ? 0.66 : 0.78;
+  let bid = state.orderCost + Math.max(1, Math.round(maxProfit * share));
+  if (state.seat === 'B' && bid > minBid) bid -= 1;
+  return Math.max(minBid, Math.min(state.priceCeiling, bid));
+}
+
 export function taktikV2Bot(state) {
   if (state.remainingCapacity < state.orderSize) return null;
   const minBid = state.orderCost + 1;
@@ -150,11 +184,20 @@ export const BUILTIN_BOTS = Object.freeze([
     decide: zufallFixBot,
   }),
   createBotStrategy({
+    id: 'kestrel',
+    name: 'Kestrel',
+    version: '1.0',
+    tag: 'Sniper',
+    color: '#A855F7',
+    summary: 'Protects capacity for compact high-yield parcels (1–2u) and harvests late-leg ceilings.',
+    decide: kestrelBot,
+  }),
+  createBotStrategy({
     id: 'taktik-v2',
     name: 'Taktik v2',
     version: '2.0',
     tag: 'Adaptive+',
-    color: '#15803D',
+    color: '#34D399',
     summary: 'Tracks clearing bids, uses dynamic shadow pricing, and undercuts when in Seat B.',
     decide: taktikV2Bot,
   }),

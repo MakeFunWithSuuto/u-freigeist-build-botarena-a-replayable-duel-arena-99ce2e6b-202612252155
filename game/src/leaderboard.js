@@ -120,6 +120,8 @@ export function runRoundRobinLeaderboard(bots, seeds = DEFAULT_LEAGUE_SEEDS) {
 
   return {
     seeds: seedList,
+    botCount: bots.length,
+    pairCount: (bots.length * (bots.length - 1)) / 2,
     totalDuels: allDuels.length,
     totalLegs: allDuels.length * 2,
     standings,

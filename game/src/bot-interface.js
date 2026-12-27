@@ -120,3 +120,30 @@ export function registerCustomBot(botList, newBot) {
   const filtered = botList.filter((b) => b.id !== newBot.id);
   return { ok: true, issues: [], bots: [...filtered, newBot] };
 }
+
+export function generateBotCodePreview(config) {
+  const {
+    name = 'Custom Scout v1',
+    minMarginPerUnit = 2.2,
+    baseCeilingFraction = 0.68,
+    endgameOrders = 6,
+  } = config;
+  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom-bot';
+  return `// Deterministic BotArena ES module (zero external deps)
+export const ${id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase())} = {
+  id: '${id}',
+  name: '${name}',
+  version: '1.0',
+  decide(state, rng) {
+    if (state.remainingCapacity < state.orderSize) return null;
+    const minBid = state.orderCost + 1;
+    if (minBid > state.priceCeiling) return null;
+    const ordersLeft = state.totalOrders - state.orderIndex;
+    const yieldPerUnit = (state.priceCeiling - state.orderCost) / state.orderSize;
+    if (ordersLeft > ${endgameOrders} && yieldPerUnit < ${minMarginPerUnit}) return null;
+    const slack = state.priceCeiling - minBid;
+    const bid = Math.round(minBid + slack * ${baseCeilingFraction}) - (state.seat === 'B' ? 1 : 0);
+    return Math.max(minBid, Math.min(state.priceCeiling, bid));
+  },
+};`;
+}
