@@ -32,6 +32,24 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 - **Scoring**: the winner spends `orderSize` capacity and earns `winningBid - 3 * orderSize`.
 - **Two-leg seat swap**: the exact same 30 orders are played twice with Seat A and Seat B swapped and both bots reset to 24 capacity units. Highest combined 2-leg total wins (equal totals draw).
 
+## Built-In Deterministic Bots (6 Strategies)
+
+1. **Taktik v2** (`Adaptive+`, v2.0): tracks clearing bids, uses dynamic shadow pricing, and undercuts when in Seat B.
+2. **Kestrel** (`Sniper`, v1.0): protects capacity for compact high-yield parcels (1–2u) and harvests late-leg ceilings.
+3. **Taktik v1** (`Adaptive`, v1.0): adapts bid markup and yield floor to remaining capacity and orders left.
+4. **Marge** (`Margin`, v1.0): skips low-yield orders and bids 74% of margin ceiling for high profit per unit.
+5. **Zufall-fix** (`Seeded RNG`, v1.0): deterministic seeded PRNG strategy (18% pass, uniform valid bid otherwise).
+6. **Sprint** (`Volume`, v1.0): bids near cost (+1 to +2) to capture maximum order volume early.
+
+## Source Architecture
+
+- `game/src/engine.js`: deterministic sealed-bid rules, seeded PRNG, 2-leg runner, hash computation, and `verifyDeterministicReplay`.
+- `game/src/duel-log-json.js`: `exportDuelLogJson`, `verifyDuelLogIntegrity`, and `importDuelLogJson` (`botarena/duel-log/v1`).
+- `game/src/bot-interface.js`: visible state schema, `createBotStrategy`, `validateBotModule`, `registerCustomBot`, and live code preview.
+- `game/src/bots.js`: 6 built-in deterministic bot strategies (`BUILTIN_BOTS`).
+- `game/src/leaderboard.js`: full round-robin engine (`C(n,2)` pairs × seed suite, both seat orders) and H2H matrix.
+- `game/src/compare.js`: version X vs version Y evaluator across 3 shared opponents & identical seeds with opponent-bid context.
+
 ## Screens
 
 1. **Arena (Live Duel)**: select Bot 1, Bot 2, and a seed; watch or step order-by-order with play/pause/step controls, sealed bids, valid bid window scale, remaining capacity gauges, cumulative 2-leg SVG chart, and live order tape.

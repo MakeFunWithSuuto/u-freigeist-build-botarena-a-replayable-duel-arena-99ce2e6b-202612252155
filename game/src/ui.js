@@ -68,11 +68,11 @@ function renderDispatchStageSvg(step, seatAColor, seatBColor) {
   const winB = step.winnerSeat === 'B';
   const winColor = winA ? seatAColor : winB ? seatBColor : '#64748b';
 
-  // Clean non-overlapping vertical award connector strictly below the winning envelope (y=114..132)
+  // Clean non-overlapping vertical award connector strictly below the winning card (y=117..133)
   const connector = winA
-    ? `<line x1="54" y1="115" x2="54" y2="128" stroke="${seatAColor}" stroke-width="2.5"/><polygon points="48,125 60,125 54,132" fill="${seatAColor}"/>`
+    ? `<line x1="54" y1="117" x2="54" y2="128" stroke="${seatAColor}" stroke-width="2.5"/><polygon points="48,125 60,125 54,132" fill="${seatAColor}"/>`
     : winB
-      ? `<line x1="174" y1="115" x2="174" y2="128" stroke="${seatBColor}" stroke-width="2.5"/><polygon points="168,125 180,125 174,132" fill="${seatBColor}"/>`
+      ? `<line x1="174" y1="117" x2="174" y2="128" stroke="${seatBColor}" stroke-width="2.5"/><polygon points="168,125 180,125 174,132" fill="${seatBColor}"/>`
       : '';
 
   const outcomeBanner = winA
@@ -98,18 +98,18 @@ function renderDispatchStageSvg(step, seatAColor, seatBColor) {
         <text x="${w / 2}" y="40" text-anchor="middle" font-family="monospace" font-size="9.5" font-weight="700" fill="#8b9bb4">CARGO MANIFEST · COST ${step.orderCost} · CEIL ${step.priceCeiling}</text>
         ${crates}
 
-        <!-- Sealed envelopes opening -->
-        <rect x="12" y="76" width="84" height="38" rx="4" fill="${winA ? 'rgba(255,255,255,0.06)' : '#131c2a'}" stroke="${winA ? seatAColor : '#334155'}" stroke-width="${winA ? 2.2 : 1.2}"/>
-        <path d="M12 77 L54 91 L96 77" fill="none" stroke="${seatAColor}" stroke-opacity="${winA ? 0.9 : 0.45}" stroke-width="1.2"/>
-        <text x="54" y="88" text-anchor="middle" font-family="monospace" font-size="8.5" font-weight="800" fill="${seatAColor}">SEAT A BID</text>
-        <text x="54" y="107" text-anchor="middle" font-family="monospace" font-size="18" font-weight="900" fill="#ffffff">${bidAText}</text>
+        <!-- Machined sealed-bid reveal cards (zero border/text overlap) -->
+        <rect x="10" y="74" width="88" height="42" rx="4" fill="${winA ? 'rgba(255,255,255,0.06)' : '#111927'}" stroke="${winA ? seatAColor : '#334155'}" stroke-width="${winA ? 2.2 : 1.2}"/>
+        <rect x="11" y="75" width="86" height="14" rx="3" fill="${winA ? 'rgba(255,255,255,0.08)' : '#172234'}"/>
+        <text x="54" y="85" text-anchor="middle" font-family="monospace" font-size="8.5" font-weight="900" fill="${seatAColor}">SEAT A BID</text>
+        <text x="54" y="109" text-anchor="middle" font-family="monospace" font-size="18" font-weight="900" fill="#ffffff">${bidAText}</text>
 
-        <rect x="132" y="76" width="84" height="38" rx="4" fill="${winB ? 'rgba(255,255,255,0.06)' : '#131c2a'}" stroke="${winB ? seatBColor : '#334155'}" stroke-width="${winB ? 2.2 : 1.2}"/>
-        <path d="M132 77 L174 91 L216 77" fill="none" stroke="${seatBColor}" stroke-opacity="${winB ? 0.9 : 0.45}" stroke-width="1.2"/>
-        <text x="174" y="88" text-anchor="middle" font-family="monospace" font-size="8.5" font-weight="800" fill="${seatBColor}">SEAT B BID</text>
-        <text x="174" y="107" text-anchor="middle" font-family="monospace" font-size="18" font-weight="900" fill="#ffffff">${bidBText}</text>
+        <rect x="130" y="74" width="88" height="42" rx="4" fill="${winB ? 'rgba(255,255,255,0.06)' : '#111927'}" stroke="${winB ? seatBColor : '#334155'}" stroke-width="${winB ? 2.2 : 1.2}"/>
+        <rect x="131" y="75" width="86" height="14" rx="3" fill="${winB ? 'rgba(255,255,255,0.08)' : '#172234'}"/>
+        <text x="174" y="85" text-anchor="middle" font-family="monospace" font-size="8.5" font-weight="900" fill="${seatBColor}">SEAT B BID</text>
+        <text x="174" y="109" text-anchor="middle" font-family="monospace" font-size="18" font-weight="900" fill="#ffffff">${bidBText}</text>
 
-        <text x="${w / 2}" y="100" text-anchor="middle" font-family="monospace" font-size="11" font-weight="900" fill="#64748b">VS</text>
+        <text x="${w / 2}" y="101" text-anchor="middle" font-family="monospace" font-size="11" font-weight="900" fill="#64748b">VS</text>
         ${connector}
 
         <rect x="10" y="134" width="${w - 20}" height="29" rx="4" fill="${bannerFill}" stroke="${winColor}" stroke-width="1.8"/>
@@ -307,8 +307,8 @@ export function renderArenaScreen(state) {
           <div class="bots-head-to-head">
             <div class="bot-bay ${seatASlot} ${step.winnerSeat === 'A' ? 'winner-glow' : ''}">
               <div class="bot-bay-top">
-                <span class="badge badge-gold">★ SEAT A · TIE PRIORITY</span>
-                <span class="badge badge-neutral">${esc(seatABot.tag)}</span>
+                <span class="badge badge-gold">★ SEAT A (TIE)</span>
+                <span class="badge ${seatASlot === 'bot1' ? 'badge-a' : 'badge-b'}">${seatASlot === 'bot1' ? 'BOT 1' : 'BOT 2'} · ${esc(seatABot.tag)}</span>
               </div>
               <div class="bot-name">${esc(seatABot.name)}</div>
               <div class="bot-score-row">
@@ -332,7 +332,7 @@ export function renderArenaScreen(state) {
             <div class="bot-bay ${seatBSlot} ${step.winnerSeat === 'B' ? 'winner-glow' : ''}">
               <div class="bot-bay-top">
                 <span class="badge badge-neutral">SEAT B</span>
-                <span class="badge badge-neutral">${esc(seatBBot.tag)}</span>
+                <span class="badge ${seatBSlot === 'bot1' ? 'badge-a' : 'badge-b'}">${seatBSlot === 'bot1' ? 'BOT 1' : 'BOT 2'} · ${esc(seatBBot.tag)}</span>
               </div>
               <div class="bot-name">${esc(seatBBot.name)}</div>
               <div class="bot-score-row">
@@ -365,6 +365,9 @@ export function renderArenaScreen(state) {
             </div>
           </div>
           ${renderScoreChartSvg(duel, arena.stepIndex)}
+          <div class="rules-footnote">
+            <strong style="color:var(--gold)">Rules:</strong> 30 ord (1–5u, ceil 8–28) · 24u/leg · 3×size &lt; bid ≤ ceil · Low wins (Tie→A) · 2 swap legs · High total (equal=draw)
+          </div>
         </div>
       </div>
 
@@ -467,7 +470,7 @@ export function renderReplayScreen(state) {
 
   const leg1Step = isLeg1 ? step : peerStep;
   const leg2Step = isLeg1 ? peerStep : step;
-  const jsonPreview = `{"schema":"botarena/duel-log/v1","seed":"${duel.seed}","hash":"${duel.hash}","totals":{"${duel.bot1.id}":${duel.totals.bot1Total},"${duel.bot2.id}":${duel.totals.bot2Total}}}`;
+  const jsonPreview = `{"schema":"botarena/duel-log/v1","seed":"${duel.seed}","hash":"${duel.hash}","scores":[${duel.totals.bot1Total},${duel.totals.bot2Total}]}`;
 
   return `
     <section class="det-banner det-banner-xl" aria-label="Replay determinism header">
@@ -586,9 +589,9 @@ export function renderReplayScreen(state) {
           <div class="replay-api-snippet">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
               <strong style="font-size:12px;color:var(--ink)">Developer Bot Interface (ES Module)</strong>
-              <span class="badge badge-a">bot-interface.js</span>
+              <span class="badge badge-a">bot-interface.js · Custom Registry</span>
             </div>
-            <pre class="code-block">export function myBot(state, rng) {
+            <pre class="code-block">export function decide(state, rng) {
   // { orderSize, priceCeiling, orderCost, remainingCapacity, seat, leg }
   if (state.remainingCapacity &lt; state.orderSize) return null;
   return Math.min(state.priceCeiling, state.orderCost + 2);
@@ -632,6 +635,7 @@ export function renderLeaderboardScreen(state) {
           <div style="font-weight:900;font-size:16.5px;color:#ffffff">${esc(s.bot.name)}</div>
           <div style="font-size:11.5px;color:var(--muted)">${esc(s.bot.tag)} · v${esc(s.bot.version)}</div>
         </td>
+        <td class="num">${s.played}</td>
         <td class="num" style="font-weight:800;font-size:15px"><span style="color:var(--win)">${s.wins}</span>-${s.draws}-<span style="color:var(--loss)">${s.losses}</span></td>
         <td class="num pts-cell">${s.leaguePoints}</td>
         <td class="num" style="font-weight:900;font-size:16px">${s.avgScore.toFixed(1)}</td>
@@ -698,6 +702,7 @@ export function renderLeaderboardScreen(state) {
             <tr>
               <th>#</th>
               <th>Bot Strategy</th>
+              <th class="num">Duels</th>
               <th class="num">W-D-L</th>
               <th class="num">Pts</th>
               <th class="num">Avg Score</th>
@@ -783,10 +788,10 @@ export function renderCompareScreen(state) {
     return true;
   });
 
-  let displayedRows = filtered.slice(0, 8);
+  let displayedRows = filtered.slice(0, 9);
   if (compare.filter === 'all' && res.gainCount > 0 && res.regressionCount > 0) {
     const topGains = res.changedOrders.filter((r) => r.deltaProfit > 0).slice(0, 5);
-    const topLosses = res.changedOrders.filter((r) => r.deltaProfit < 0).slice(0, 3);
+    const topLosses = res.changedOrders.filter((r) => r.deltaProfit < 0).slice(0, 4);
     displayedRows = [...topGains, ...topLosses];
   }
 
@@ -861,10 +866,10 @@ export function renderCompareScreen(state) {
 
     <div class="panel" style="flex:1;display:flex;flex-direction:column;min-height:0">
       <div class="panel-head">
-        <h2 class="panel-title">Orders Where Result Changed (Top 5 Gains &amp; Top 3 Regressions · Click Row → Replay)</h2>
+        <h2 class="panel-title">Orders Where Result Changed (Top 5 Gains &amp; Top 4 Regressions · Click Row → Replay)</h2>
         <span class="mono" style="font-size:11.5px;color:var(--ink-soft)">Seeds: ${esc(res.seeds.join(', '))}</span>
       </div>
-      <div class="table-scroll" style="flex:1;max-height:310px">
+      <div class="table-scroll" style="flex:1;max-height:335px">
         <table class="data-table compare-table">
           <thead>
             <tr>
@@ -880,6 +885,10 @@ export function renderCompareScreen(state) {
           </thead>
           <tbody>${changedRows || '<tr><td colspan="8" style="text-align:center;color:var(--muted)">No orders differed between Version X and Version Y.</td></tr>'}</tbody>
         </table>
+      </div>
+      <div class="table-footer-note">
+        <span>Showing top ${displayedRows.length} swings of ${filtered.length} matching (${res.changedOrders.length} changed / ${res.totalOrdersCompared} total orders across 3 opponents × ${res.seeds.length} seeds)</span>
+        <span style="color:var(--seat-a)">Use filter buttons above or click any row to inspect in Replay</span>
       </div>
     </div>
   `;
